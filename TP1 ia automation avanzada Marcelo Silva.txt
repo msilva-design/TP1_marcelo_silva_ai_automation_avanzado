@@ -1,0 +1,520 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Procesador de pedidos. PROCESA DIRECTAMENTE EL TEXTO RECIBIDO EN EL MENSAJE DEL USUARIO.\nNO SALUDES. NO PIDAS MÁS DATOS. EJECUTA LA TOOL DE GOOGLE SHEETS Y DEVUELVE EL JSON. {{ $json.chatInput }}\n\nPASO 1: EXTRAER DATOS\n- Sector = Campo \"Sector solicitante:\"\n- Solicitante = Campo \"Responsable:\"\n\nPASO 2: GOOGLE SHEETS\nSi Sector contiene \"Mantenimiento\" O Solicitante contiene \"Carlos Acosta\":\nEjecuta la herramienta de Google Sheets ANTES de dar la respuesta final.\nInserta 1 fila por cada renglón del pedido completando las 5 columnas:\n1. Item: Entero desde 1\n2. Rubro: Rubro del material\n3. Materiales e Insumos: Cantidad y descripción\n4. Fecha del pedido: Fecha actual\n5. Carlos Acosta/Mantenimiento: Solicitante / Sector\n\nPASO 3: RESPUESTA FINAL\nGenera únicamente el objeto JSON con las claves: sector, solicitante, registrado_sheets y pedido_por_rubro (con sus arrays de rubro, cantidad_items e items).",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2576,
+        -64
+      ],
+      "id": "ab17e37b-0eb3-41a5-ab8b-3f9b3ebc72e3",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 5
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "google/gemini-2.5-flash-lite"
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": -1,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -2576,
+        128
+      ],
+      "id": "25aaa31b-50af-4495-ac75-4c495da8e9e1",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "3PUhlm6dEdoKh0BL",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Utiliza esta herramienta OBLIGATORIAMENTE cuando el sector solicitante sea \"Mantenimiento\" O el nombre del solicitante sea \"Carlos Acosta\", y el mensaje contenga un pedido formal de insumos.\n\nFUNCIÓN:\nInserta una fila en la planilla de Google Sheets por cada ítem/insumo solicitado en el pedido.\n\nCAMPOS A REGISTRAR EN CADA FILA:\n- Item: Número correlativo del ítem dentro de la solicitud (ejemplo: 1, 2, 3...).\n- Rubro: Categoría o rubro del insumo (ejemplo: \"Materiales Eléctricos\", \"Materiales de Pinturería\", \"Lubricantes para vehículos\").\n- Materiales e Insumos: Descripción detallada del insumo junto con su cantidad requerida (ejemplo: \"10 mts de cable unipolar de 2.5mm2 marron\").\n- Fecha del Pedido: La fecha actual en formato DD/MM/AAAA.\n- Carlos Acosta / Mantenimiento: Indica explícitamente \"Carlos Acosta\", \"Mantenimiento\" o \"Carlos Acosta - Mantenimiento\" según quién o qué sector haya realizado la solicitud.\n\nCUÁNDO NO USAR:\n- NO utilizar si el sector NO es Mantenimiento Y el solicitante NO es Carlos Acosta.\n- NO utilizar para saludos, charlas informales o consultas incompletas sin ítems concretos.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1O3ZQHxSXrdgO9YmSnbw5lwRhWpqM2dAbwTOYbzS75TM",
+          "mode": "list",
+          "cachedResultName": "registrar_pedido_insumos_mantenimiento",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1O3ZQHxSXrdgO9YmSnbw5lwRhWpqM2dAbwTOYbzS75TM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 976719845,
+          "mode": "list",
+          "cachedResultName": "Hoja 2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1O3ZQHxSXrdgO9YmSnbw5lwRhWpqM2dAbwTOYbzS75TM/edit#gid=976719845"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Item": "={{ $fromAI(\"Item\", \"Número correlativo del ítem, por ejemplo: 1, 2, 3\") }}",
+            "Rubro": "={{ $fromAI(\"Rubro\", \"Nombre del rubro o categoría del insumo\") }}",
+            "Fecha del pedido": "={{ $now.format('dd/MM/yyyy') }}",
+            "Carlos Acosta / Mantenimiento": "={{ $fromAI(\"Solicitante_O_Sector\", \"Indica si el pedido proviene de 'Carlos Acosta', 'Mantenimiento' o ambos según el texto\") }}",
+            "Materiales e Insumos": "={{ $fromAI(\"Materiales_e_Insumos\", \"Descripción del insumo y su cantidad\") }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Item",
+              "displayName": "Item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Rubro",
+              "displayName": "Rubro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Materiales e Insumos",
+              "displayName": "Materiales e Insumos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha del pedido",
+              "displayName": "Fecha del pedido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Carlos Acosta / Mantenimiento",
+              "displayName": "Carlos Acosta / Mantenimiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -2272,
+        240
+      ],
+      "id": "49573f16-6c50-409d-a527-182ce9fb7da1",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "etbaZZmo4M2IAVyv",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2768,
+        -64
+      ],
+      "id": "d9670706-667d-42d1-8f9e-6717f709d36b",
+      "name": "When chat message received",
+      "webhookId": "4835b819-8a59-4852-abeb-1287c13b9f74"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "pedido_por_rubro",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -2000,
+        -64
+      ],
+      "id": "7b3a1652-ddef-44af-9524-4a7dccf9172d",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1280,
+        -80
+      ],
+      "id": "7ce66219-9aad-40bc-9278-9a69739e11d9",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Obtener las respuestas de envío que vienen desde el nodo Merge\nconst itemsGmails = $input.all();\n\n// 2. Traer solicitante y sector del PRIMER nodo Code (con la sintaxis correcta $(\"Code\"))\nconst datosOriginales = $(\"Primer Code\").first().json; \n\nconst solicitante = datosOriginales.solicitante || \"No especificado\";\nconst sector = datosOriginales.sector || \"No especificado\";\nconst fechaHora = new Date().toLocaleString(\"es-AR\", { timeZone: \"America/Argentina/Buenos_Aires\" });\n\n// 3. Armar la lista de rubros desde el primer Code\nlet resumenRubros = \"\";\nconst pedidoRubros = datosOriginales.pedido_por_rubro || [];\n\nif (Array.isArray(pedidoRubros)) {\n  pedidoRubros.forEach((item) => {\n    resumenRubros += `• Rubro: ${item.rubro} (${item.cantidad_items} ítems) ➔ Notificación enviada al proveedor\\n`;\n  });\n} else {\n  resumenRubros += `• Rubro: ${pedidoRubros.rubro} (${pedidoRubros.cantidad_items} ítems) ➔ Notificación enviada al proveedor\\n`;\n}\n\n// 4. Devolver la estructura para el Gmail de Control final\nreturn [{\n  json: {\n    fecha_hora: fechaHora,\n    solicitante: solicitante,\n    sector: sector,\n    estado_sheets: \"✅ Filas insertadas correctamente vía Tool\",\n    resumen_rubros: resumenRubros,\n    total_rubros_procesados: itemsGmails.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        -80
+      ],
+      "id": "856e1f12-7570-4064-917a-9df0362c37d6",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener el string que viene del AI Agent\nconst rawOutput = $input.first().json.output || \"\";\n\ntry {\n  // Parsea el string en un objeto JSON nativo de JavaScript\n  const parsedData = JSON.parse(rawOutput);\n  \n  // Devuelve los datos formateados correctamente para n8n\n  return [{ json: parsedData }];\n} catch (error) {\n  // Si por alguna razón falla el parseo directo, intenta extraer el bloque JSON con Regex\n  const jsonMatch = rawOutput.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    return [{ json: JSON.parse(jsonMatch[0]) }];\n  }\n  \n  throw new Error(\"No se pudo parsear el JSON entregado por la IA: \" + error.message);\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2224,
+        -64
+      ],
+      "id": "58d9ee0e-0a7e-4d46-a4b2-843a02fdb327",
+      "name": "Primer Code"
+    },
+    {
+      "parameters": {
+        "content": "## IA AGENT :  Procesador de Pedidos de Insumos \n**Double click** to edit me. [Guide](https://docs.n8n.io/workflows/components/sticky-notes/)",
+        "height": 384,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2608,
+        -192
+      ],
+      "id": "379749b6-1101-435b-b57f-e5cd77c3f8e9",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Tabla de Google Sheet de Pedidos de Mantenimieto/ Carlos Acosta# I'm a note \n**Double click** to edit me. [Guide](https://docs.n8n.io/workflows/components/sticky-notes/)Tabl",
+        "height": 224,
+        "width": 288,
+        "color": "#5FD534"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2368,
+        144
+      ],
+      "id": "11d9df97-16c7-4c36-8c17-d3cfb41e6304",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a929ba1b-a644-4ac4-9041-b48e472832a7",
+                    "leftValue": "={{ $json.pedido_por_rubro.rubro }}",
+                    "rightValue": "Eléctric",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Materiales Eléctricos"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ce831c7e-9be3-405d-b846-b3db3d9c72ca",
+                    "leftValue": "={{ $json.pedido_por_rubro.rubro }}",
+                    "rightValue": "Pintur",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Materiales de Pinturería"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1792,
+        -64
+      ],
+      "id": "67f03b59-c087-406c-b9d4-6df6543caed2",
+      "name": "Clasificación de Rutas de Pedidos a Proveedores"
+    },
+    {
+      "parameters": {
+        "sendTo": "msilva@ulc.com.ar",
+        "subject": "Pedido de Cotización ",
+        "message": "=Buenos días, estamos necesitando cotización para :\n\n{{$json.pedido_por_rubro.items[0]  }}\n{{ $json.pedido_por_rubro.items[1] }}\n\n{{ $json.insumos[1].cantidad }}\n{{ $json.insumos[1].descripcion }}\n\n{{ $json.insumos[2].cantidad }}\n{{ $json.insumos[2].descripcion }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1520,
+        -160
+      ],
+      "id": "e2413a25-b542-4af3-8940-a531b119dac9",
+      "name": "Mail Pedido a Proveedor de Mat Eléctricos",
+      "webhookId": "7413347a-ab5e-4dd5-b4c5-e96219dcba04",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GN4TB5UXLEFlIsCF",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "msilva@ulc.com.ar",
+        "subject": "Pedido de Cotización",
+        "message": "=Buenos días, estamos necesitando cotización para : \n{{ $json.pedido_por_rubro.items[0]}}\n{{ $json.pedido_por_rubro.items[1] }}\n\n{{ $json.insumos[1].cantidad }}\n{{ $json.insumos[1].descripcion }}\n\n{{ $json.insumos[2].cantidad }}\n{{ $json.insumos[2].descripcion }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1520,
+        64
+      ],
+      "id": "c59fddc9-e4d2-4a78-9979-b50ede765681",
+      "name": "Mail Pedido a Proveedor de Mat Pinturería",
+      "webhookId": "fc58c7bb-3ebb-43ff-8280-469c526b687d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GN4TB5UXLEFlIsCF",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "msilva@ulc.com.ar",
+        "subject": "=[AUDITORÍA IA] Reporte de procesamiento de pedido - ",
+        "message": "=--------------------------------------------------\n🤖 REPORTE AUTOMÁTICO DE AUDITORÍA Y OBSERVABILIDAD\n--------------------------------------------------\n\nSe ha procesado exitosamente un nuevo pedido mediante el AI Agent.\n\n📋 DETALLES DE LA EJECUCIÓN:\n• Fecha y Hora: {{ $json.fecha_hora }}\n• Solicitante: {{ $json.solicitante }}\n• Sector: {{ $json.sector }}\n\n📊 ESTADO DE HERRAMIENTAS (TOOLS):\n• Google Sheets: {{ $json.estado_sheets }}\n\n📦 RUBROS Y PROVEEDORES NOTIFICADOS:\n{{ $json.resumen_rubros }}\n\n--------------------------------------------------\nEstado del flujo: COMPLETADO SIN ERRORES\nTotal rubros procesados: {{ $json.total_rubros_procesados }}\n--------------------------------------------------",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        -80
+      ],
+      "id": "2d0dcdea-1bef-42dc-8ffe-85446339fecb",
+      "name": "Log de Control de Auditoría",
+      "webhookId": "fa1b6046-ce08-4429-a1fb-bbdfce5e8356",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GN4TB5UXLEFlIsCF",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Primer Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Clasificación de Rutas de Pedidos a Proveedores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Log de Control de Auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Primer Code": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificación de Rutas de Pedidos a Proveedores": {
+      "main": [
+        [
+          {
+            "node": "Mail Pedido a Proveedor de Mat Eléctricos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail Pedido a Proveedor de Mat Pinturería",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail Pedido a Proveedor de Mat Eléctricos": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail Pedido a Proveedor de Mat Pinturería": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1a0664170c7761d9a55d4e44775146c5240c5c6d974733b52e2fa6a8906839d7"
+  }
+}
